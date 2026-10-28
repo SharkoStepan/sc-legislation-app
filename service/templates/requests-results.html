@@ -1,182 +1,104 @@
-/* Сброс стилей */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты поиска - Юридический ассистент</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', Arial, sans-serif; background-color: #F5F7FA; color: #222349; }
+        .container { max-width: 2000px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+        header { background-color: #E9E9FD; height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+        .header-logo { width: 120px; height: auto; cursor: pointer; transition: transform 0.2s; }
+        .header-logo:hover { transform: scale(1.05); }
+        nav { display: flex; gap: 10px; }
+        .nav-button { background-color: transparent; color: #222349; border: none; padding: 12px 24px; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 500; transition: background-color 0.3s ease; }
+        .nav-button:hover { background-color: rgba(255,255,255,0.5); }
+        .nav-button.active { background-color: #FFFFFF; }
+        .user-icon { width: 48px; height: 48px; border-radius: 50%; cursor: pointer; transition: transform 0.2s; }
+        .user-icon:hover { transform: scale(1.1); }
+        main { flex: 1; padding: 40px; max-width: 1200px; margin: 0 auto; width: 100%; }
+        .back-link { display: inline-block; margin-bottom: 24px; color: #4D4FA3; text-decoration: none; font-weight: 600; transition: color 0.2s; }
+        .back-link:hover { color: #222349; }
+        .results-container { background-color: #FFFFFF; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 40px; }
+        .search-query h2 { font-size: 28px; font-weight: 700; color: #222349; margin-bottom: 32px; }
+        .result-section { margin-bottom: 32px; cursor: pointer; border-radius: 12px; transition: box-shadow 0.2s, transform 0.2s; }
+        .result-section:hover { box-shadow: 0 2px 12px rgba(77,79,163,0.12); transform: translateY(-2px); }
+        .result-section:last-child { margin-bottom: 0; }
+        .result-section h3 { font-size: 20px; font-weight: 600; color: #4D4FA3; margin-bottom: 16px; }
+        .result-section h3 a { color: #4D4FA3; text-decoration: none; }
+        .result-section h3 a:hover { text-decoration: underline; }
+        .result-content { font-size: 16px; line-height: 1.6; color: #374151; padding: 20px; background-color: #F9FAFB; border-radius: 12px; }
+        .no-results { text-align: center; padding: 60px 20px; color: #6B7280; font-size: 18px; }
+        footer { background-color: #222349; color: #E9E9FD; padding: 30px 20px; text-align: center; }
+        footer p { margin: 5px 0; font-size: 14px; }
+        .bookmark-btn { float: right; background: none; border: 2px solid #4D4FA3; color: #4D4FA3; padding: 6px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+        .bookmark-btn:hover { background: #4D4FA3; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="{{ url_for('main.directory') }}">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Логотип" class="header-logo">
+            </a>
+            <nav>
+                <a href="{{ url_for('main.requests') }}"><button class="nav-button active">Запросы</button></a>
+                <a href="{{ url_for('main.directory') }}"><button class="nav-button">Справочник</button></a>
+                <a href="{{ url_for('main.show_calendar') }}"><button class="nav-button">Календарь</button></a>
+                <a href="{{ url_for('main.templates') }}"><button class="nav-button">Шаблоны</button></a>
+                <a href="{{ url_for('main.forum') }}"><button class="nav-button">Форум</button></a>
+            <a href="{{ url_for('main.news') }}"><button class="nav-button">Новости</button></a>
+            </nav>
+            {% if current_user.is_authenticated %}
+            <div style="display:flex;align-items:center;gap:8px;">
+                <a href="{{ url_for('main.cabinet') }}" title="Личный кабинет">
+                    <img src="{{ url_for('static', filename='images/user.png') }}" alt="Личный кабинет" class="user-icon">
+                </a>
+                <a href="{{ url_for('main.logout') }}" title="Выйти">
+                    <img src="{{ url_for('static', filename='images/logout.png') }}" alt="Выйти" class="user-icon">
+                </a>
+            </div>
+            {% else %}
+            <a href="{{ url_for('main.auth') }}">
+                <button class="nav-button">Войти</button>
+            </a>
+            {% endif %}
+        </header>
 
-body {
-    font-family: 'Inter', Arial, sans-serif;
-    background-color: #F5F7FA;
-    color: #222349;
-}
+        <main>
+            <a href="{{ url_for('main.requests') }}" class="back-link">&larr; Назад к поиску</a>
 
-/* Контейнер */
-.container {
-    max-width: 2000px;
-    margin: 0 auto;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
+            <div class="results-container">
+                <div class="search-query">
+                    <h2>Результаты по запросу: &laquo;{{ query }}&raquo;</h2>
+                </div>
 
-/* Header */
-header {
-    background-color: #E9E9FD;
-    height: 80px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 40px;
-}
+                {% if results %}
+                    {% for item in results %}
+                    <div class="result-section">
+                        <h3>
+                            <a href="{{ url_for('main.article_view', article_id=item.id) }}">
+                                {{ item.title }}
+                            </a>
+                        </h3>
+                        <div class="result-content">
+                            {{ item.content[:500] }}{% if item.content|length > 500 %}...{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="no-results">
+                        По вашему запросу ничего не найдено.
+                    </div>
+                {% endif %}
+            </div>
+        </main>
 
-.header-logo {
-    width: 120px;
-    height: auto;
-    cursor: pointer;
-    transition: transform 0.2s;
-}
-
-.header-logo:hover {
-    transform: scale(1.05);
-}
-
-/* Навигация */
-nav {
-    display: flex;
-    gap: 10px;
-}
-
-.nav-button {
-    background-color: transparent;
-    color: #222349;
-    border: none;
-    padding: 12px 24px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 16px;
-    font-weight: 500;
-    transition: background-color 0.3s ease;
-}
-
-.nav-button:hover {
-    background-color: rgba(255, 255, 255, 0.5);
-}
-
-.nav-button.active {
-    background-color: #FFFFFF;
-}
-
-.user-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: transform 0.2s;
-}
-
-.user-icon:hover {
-    transform: scale(1.1);
-}
-
-/* Main */
-main {
-    flex: 1;
-    padding: 40px;
-    max-width: 1200px;
-    margin: 0 auto;
-    width: 100%;
-}
-
-/* Back Link */
-.back-link {
-    display: inline-block;
-    margin-bottom: 24px;
-    color: #4D4FA3;
-    text-decoration: none;
-    font-weight: 600;
-    transition: color 0.2s;
-}
-
-.back-link:hover {
-    color: #222349;
-}
-
-/* Results Container */
-.results-container {
-    background-color: #FFFFFF;
-    border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    padding: 40px;
-}
-
-.search-query h2 {
-    font-size: 28px;
-    font-weight: 700;
-    color: #222349;
-    margin-bottom: 32px;
-}
-
-/* Result Section */
-.result-section {
-    margin-bottom: 32px;
-}
-
-.result-section:last-child {
-    margin-bottom: 0;
-}
-
-.result-section h3 {
-    font-size: 20px;
-    font-weight: 600;
-    color: #4D4FA3;
-    margin-bottom: 16px;
-}
-
-.result-content {
-    font-size: 16px;
-    line-height: 1.6;
-    color: #374151;
-    padding: 20px;
-    background-color: #F9FAFB;
-    border-radius: 12px;
-}
-
-/* Related List */
-.related-list {
-    list-style: none;
-    padding: 0;
-}
-
-.related-list li {
-    padding: 12px;
-    border-bottom: 1px solid #E5E7EB;
-}
-
-.related-list li:last-child {
-    border-bottom: none;
-}
-
-.related-list a {
-    color: #222349;
-    text-decoration: none;
-    font-weight: 500;
-    transition: color 0.2s;
-}
-
-.related-list a:hover {
-    color: #4D4FA3;
-}
-
-/* Footer */
-footer {
-    background-color: #222349;
-    color: #E9E9FD;
-    padding: 30px 20px;
-    text-align: center;
-}
-
-footer p {
-    margin: 5px 0;
-    font-size: 14px;
-}
+        <footer>
+            <p>Персональный ассистент по юриспруденции</p>
+            <p>Ostis 2025</p>
+        </footer>
+    </div>
+</body>
+</html>

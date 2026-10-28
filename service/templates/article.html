@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - Юридический ассистент</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', Arial, sans-serif; background-color: #F5F7FA; color: #222349; }
+        .container { max-width: 2000px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+        header { background-color: #E9E9FD; height: 80px; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+        .header-logo { width: 120px; height: auto; cursor: pointer; transition: transform 0.2s; }
+        .header-logo:hover { transform: scale(1.05); }
+        nav { display: flex; gap: 10px; }
+        .nav-button { background-color: transparent; color: #222349; border: none; padding: 12px 24px; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 500; transition: background-color 0.3s ease; }
+        .nav-button:hover { background-color: rgba(255,255,255,0.5); }
+        .nav-button.active { background-color: #FFFFFF; }
+        .user-icon { width: 48px; height: 48px; border-radius: 50%; cursor: pointer; transition: transform 0.2s; }
+        .user-icon:hover { transform: scale(1.1); }
+        main { flex: 1; padding: 40px; max-width: 1200px; margin: 0 auto; width: 100%; }
+        .back-link { display: inline-block; margin-bottom: 24px; color: #4D4FA3; text-decoration: none; font-weight: 600; transition: color 0.2s; }
+        .back-link:hover { color: #222349; }
+        .article-card { background-color: #FFFFFF; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); padding: 48px; }
+        .article-card h1 { font-size: 26px; font-weight: 700; color: #222349; margin-bottom: 32px; line-height: 1.4; border-bottom: 2px solid #E9E9FD; padding-bottom: 20px; }
+        .article-body { font-size: 16px; line-height: 1.8; color: #374151; white-space: pre-wrap; word-break: break-word; }
+        .article-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+        .bookmark-btn { background: none; border: 2px solid #4D4FA3; color: #4D4FA3; padding: 8px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+        .bookmark-btn:hover { background: #4D4FA3; color: #fff; }
+        .bookmark-btn.saved { background: #4D4FA3; color: #fff; }
+        footer { background-color: #222349; color: #E9E9FD; padding: 30px 20px; text-align: center; }
+        footer p { margin: 5px 0; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <a href="{{ url_for('main.directory') }}">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Логотип" class="header-logo">
+            </a>
+            <nav>
+                <a href="{{ url_for('main.requests') }}"><button class="nav-button active">Запросы</button></a>
+                <a href="{{ url_for('main.directory') }}"><button class="nav-button">Справочник</button></a>
+                <a href="{{ url_for('main.show_calendar') }}"><button class="nav-button">Календарь</button></a>
+                <a href="{{ url_for('main.templates') }}"><button class="nav-button">Шаблоны</button></a>
+                <a href="{{ url_for('main.forum') }}"><button class="nav-button">Форум</button></a>
+            <a href="{{ url_for('main.news') }}"><button class="nav-button">Новости</button></a>
+            </nav>
+            {% if current_user.is_authenticated %}
+            <div style="display:flex;align-items:center;gap:8px;">
+                <a href="{{ url_for('main.cabinet') }}" title="Личный кабинет">
+                    <img src="{{ url_for('static', filename='images/user.png') }}" alt="Личный кабинет" class="user-icon">
+                </a>
+                <a href="{{ url_for('main.logout') }}" title="Выйти">
+                    <img src="{{ url_for('static', filename='images/logout.png') }}" alt="Выйти" class="user-icon">
+                </a>
+            </div>
+            {% else %}
+            <a href="{{ url_for('main.auth') }}">
+                <button class="nav-button">Войти</button>
+            </a>
+            {% endif %}
+        </header>
+
+        <main>
+            {% if referrer %}
+            <a href="{{ referrer }}" class="back-link">&larr; Назад к результатам</a>
+            {% else %}
+            <a href="{{ url_for('main.requests') }}" class="back-link">&larr; Назад к поиску</a>
+            {% endif %}
+
+            <div class="article-card">
+                <div class="article-meta">
+                    <h1>{{ title }}</h1>
+                    {% if current_user.is_authenticated %}
+                    <button class="bookmark-btn" id="bm-btn" onclick="addBookmark()">
+                        &#9733; Добавить закладку
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="article-body">{{ content | safe }}</div>
+            </div>
+        </main>
+
+        <footer>
+            <p>Персональный ассистент по юриспруденции</p>
+            <p>Ostis 2025</p>
+        </footer>
+    </div>
+
+    {% if current_user.is_authenticated %}
+    <script>
+        async function addBookmark() {
+            const btn = document.getElementById('bm-btn');
+            try {
+                const resp = await fetch('/api/bookmarks', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        article_id: '{{ article_id }}',
+                        title: {{ title | tojson }}
+                    })
+                });
+                const data = await resp.json();
+                if (data.status === 'Valid') {
+                    btn.textContent = '✓ Добавлено в закладки';
+                    btn.classList.add('saved');
+                    btn.disabled = true;
+                }
+            } catch(e) {
+                console.error('Bookmark error:', e);
+            }
+        }
+    </script>
+    {% endif %}
+</body>
+</html>
