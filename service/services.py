@@ -172,3 +172,17 @@ def test_agent_update_rating (user_id :str ):
     """Обновить рейтинг пользователя"""
     agent =current_app .config ['agents']['test_agent']
     return agent .update_rating (user_id )
+
+from .agents.documents import OstisDocumentAgent
+
+document_agent_instance = OstisDocumentAgent()
+
+
+def check_document(doc_type_idtf: str, values: dict):
+    """Список ключей недостающих полей документа"""
+    return document_agent_instance.check(doc_type_idtf, values)
+
+
+def generate_document(doc_type_idtf: str, values: dict):
+    """Текст сформированного документа или None"""
+    return document_agent_instance.generate(doc_type_idtf, values)

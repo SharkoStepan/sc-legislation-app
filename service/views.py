@@ -4,6 +4,10 @@ from sc_client .client import get_link_content ,search_by_template
 from sc_client .models import ScAddr ,ScIdtfResolveParams ,ScTemplate 
 from service.agents.ostis import OstisDeleteMessageAgent
 
+from flask import send_file
+from .utils.document_forms import CONSUMER_CLAIM
+from .utils.docx_export import build_docx
+from .services import check_document, generate_document
 
 
 
@@ -383,7 +387,40 @@ def templates ():
     """
     return render_template ("templates.html")
 
+@main.route("/documents", methods=["GET", "POST"])
+def documents():
+    """Генерация юридического документа по данным формы"""
+    doc = CONSUMER_CLAIM
+    values = {f["key"]: "" for f in doc["fields"]}
+    values["penalty_requested"] = "no"
+    missing, preview, error = [], None, None
 
+    if request.method == "POST":
+        for f in doc["fields"]:
+            values[f["key"]] = request.form.get(f["key"], "").strip()
+        action = request.form.get("action", "preview")
+
+        try:
+            missing = check_document(doc["idtf"], values)
+            if not missing:
+                preview = generate_document(doc["idtf"], values)
+                if not preview:
+                    error = "Не удалось сформировать документ."
+        except Exception as exc:
+            print(f"[documents] {exc}")
+            error = "Ошибка при обращении к системе. Попробуйте позже."
+
+        if action == "download" and preview:
+            return send_file(
+                build_docx(preview),
+                as_attachment=True,
+                download_name=doc["filename"],
+                mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            )
+
+    return render_template(
+        "documents.html", doc=doc, values=values, missing=missing, preview=preview, error=error
+    )
 
 def get_user_login_from_current_user ():
     """Получает email текущего пользователя"""
