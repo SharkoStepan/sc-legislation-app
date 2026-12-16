@@ -32,7 +32,7 @@ PROFANITY_WORDS = [
     "идиот", "идиоты",
     "тупица", "тупой", "тупые",
     "придурок", "придурки",
-    "козёл", "козла", "козлы",
+    "козел", "козла", "козлы",
     "скотина", "скот",
 ]
 
@@ -63,7 +63,7 @@ def censor_text(text: str) -> tuple[str, bool]:
     for bad_word in sorted_words:
         # Нормализуем для поиска, но заменяем в оригинале
         pattern = re.compile(
-            re.escape(bad_word).replace('е', '[её]').replace('е', '[её]'),
+            re.escape(bad_word.replace('ё', 'е')).replace('е', '[её]'),
             re.IGNORECASE
         )
         def replace_match(m):
