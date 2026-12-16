@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import flask_login 
 import pytest 
 from service import create_app 
@@ -5,7 +7,8 @@ from service import create_app
 
 class DummyUser (flask_login .UserMixin ):
     def __init__ (self ,id ="dummy"):
-        self .id =id 
+        self.id = id
+        self.username = "test-user"
 
 
 @pytest .fixture ()
@@ -41,7 +44,7 @@ def runner (app ):
 def test_auth_page (client ):
     response =client .get ("/auth")
     assert response .status_code ==200 
-    assert "<h2>Авторизация</h2>"in response .get_data (as_text =True )
+    assert "<h2>Вход в систему</h2>" in response.get_data(as_text=True)
 
 
 def test_reg_page (client ):
@@ -54,37 +57,43 @@ def test_directory_page_with_unauthorized_user (client ):
     response =client .get ("/directory")
 
 
-    assert response .status_code ==500 
+    assert response.status_code == 302
+    assert response.location == "/auth"
 
 
 def test_requests_page_with_unauthorized_user (client ):
     response =client .get ("/requests")
 
 
-    assert response .status_code ==500 
+    assert response.status_code == 302
+    assert response.location == "/auth"
 
 
 def test_show_calendar_page_with_unauthorized_user (client ):
     response =client .get ("/show_calendar")
 
 
-    assert response .status_code ==500 
+    assert response.status_code == 302
+    assert response.location == "/auth"
 
 
 def test_templates_page_with_unauthorized_user (client ):
     response =client .get ("/templates")
 
 
-    assert response .status_code ==500 
+    assert response.status_code == 302
+    assert response.location == "/auth"
 
 
 
 def test_directory_page_with_authorized_user (client ):
     with client .session_transaction ()as session :
         session ["_user_id"]="123"
-    response =client .get ("/directory")
-    assert response .status_code ==200 
-    assert '<h1 class="main-heading">Справочник</h1>'in response .get_data (as_text =True )
+    with patch("service.views.get_term_titles", return_value=[]) as titles:
+        response = client.get("/directory")
+    titles.assert_called_once_with()
+    assert response.status_code == 200
+    assert "<h1>Справочник терминов</h1>" in response.get_data(as_text=True)
 
 
 def test_requests_page_with_authorized_user (client ):
@@ -92,14 +101,14 @@ def test_requests_page_with_authorized_user (client ):
         session ["_user_id"]="123"
     response =client .get ("/requests")
     assert response .status_code ==200 
-    assert '<h1 class="main-heading">Запросы</h1>'in response .get_data (as_text =True )
+    assert "<h1>Запросы</h1>" in response.get_data(as_text=True)
 
 
 def test_show_calendar_page_with_authorized_user (client ):
     with client .session_transaction ()as session :
         session ["_user_id"]="123"
     response =client .get ("/show_calendar")
-    assert '<h2 class="events-title">События</h2>'in response .get_data (as_text =True )
+    assert 'События на выбранную дату' in " ".join(response.get_data(as_text=True).split())
     assert response .status_code ==200 
 
 
@@ -108,4 +117,7 @@ def test_templates_page_with_authorized_user (client ):
         session ["_user_id"]="123"
     response =client .get ("/templates")
     assert response .status_code ==200 
-    assert '<h1 class="header-title">Выберите шаблон</h1>'in response .get_data (as_text =True )
+    html = response.get_data(as_text=True)
+    assert "<h1>Договоры</h1>" in html
+    assert "Чат по подбору документа" in html
+    assert "Выбрать самостоятельно" in html
