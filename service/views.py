@@ -1,5 +1,13 @@
-from flask import send_file
-from .utils.document_forms import CONSUMER_CLAIM
+from flask import abort, current_app, make_response, send_file
+from .utils.document_extraction import ExtractionError, extract_fields
+from .utils.document_recommendation import recommend_document
+from .utils.document_speech import (
+    MAX_VOICE_BYTES, VOICE_RATE, VOICE_SECONDS, InvalidVoiceRecording,
+    VoiceUnavailable, transcribe_voice, voice_available,
+)
+from .utils.document_forms import (
+    CATALOG_GROUPS, DOCUMENT_FORMS, DESCRIPTION_LIMIT, FIELD_LIMIT, field_value, values_for_document,
+)
 from .utils.docx_export import build_docx
 from .services import check_document, generate_document
 from flask import Blueprint ,request ,render_template ,redirect ,url_for ,flash ,session, jsonify 
@@ -7,6 +15,7 @@ from flask_login import login_user ,logout_user ,login_required ,current_user
 from .utils.view_history_db import save_topic_view, get_recent_viewed_topic_ids
 from sc_client .client import get_link_content ,search_by_template 
 from sc_client .models import ScAddr ,ScIdtfResolveParams ,ScTemplate 
+from werkzeug.exceptions import RequestEntityTooLarge
 from .utils.recommendation import build_recommendations, build_personalized_recommendations, search_topics_by_semantics
 from .utils.recommendation_feedback_db import save_feedback
 from .utils.topic_tags import classify_topic, TAG_OPTIONS
@@ -478,14 +487,67 @@ def directory_results ():
     results =session .get ('search_results',[])
     return render_template ("directory-results.html",query =query ,results =results )
 
-@main .route ("/templates")
-def templates ():
-    """
-    Метод для реализации эндпоинта шаблонов
-    :return: Разметка страницы
-    """
-    return render_template ("templates.html")
+@main.route("/templates", methods=["GET", "POST"])
+def templates():
+    description = ""
+    error = result = None
+    if request.method == "POST":
+        request.max_content_length = 65536
+        description = request.form.get("description", "").strip()
+        if not description or len(description) > DESCRIPTION_LIMIT:
+            error = f"Опишите ситуацию. Допустимо до {DESCRIPTION_LIMIT} символов."
+            description = description[:DESCRIPTION_LIMIT]
+        else:
+            result = recommend_document(description, request.form.get("topic", ""))
 
+        if request.accept_mimetypes.best == "application/json":
+            response = jsonify(error=error) if error else jsonify(
+                answer=render_template("document_answer.html", result=result), topic=result.topic,
+            )
+            response.headers["Cache-Control"] = "no-store"
+            return response, 400 if error else 200
+
+    response = make_response(render_template(
+        "document_recommendation.html",
+        description=description, result=result, error=error,
+        description_limit=DESCRIPTION_LIMIT, voice_enabled=voice_available(),
+        voice_rate=VOICE_RATE, voice_seconds=VOICE_SECONDS,
+    ))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@main.route("/templates/catalog")
+def document_catalog():
+    return render_template("templates.html", documents=DOCUMENT_FORMS, groups=CATALOG_GROUPS)
+
+
+@main.route("/templates/recommend", methods=["GET", "POST"])
+def document_recommendation():
+    if request.method == "POST":
+        return templates()
+    return redirect(url_for("main.templates"))
+
+
+@main.route("/templates/recommend/transcribe", methods=["POST"])
+def document_transcription():
+    request.max_content_length = MAX_VOICE_BYTES
+    if request.mimetype != "audio/wav":
+        return jsonify(error="Для распознавания нужна запись в формате WAV."), 415
+    try:
+        text = transcribe_voice(request.get_data(cache=False))
+    except RequestEntityTooLarge:
+        return jsonify(error=f"Запись должна быть не длиннее {VOICE_SECONDS} секунд."), 413
+    except InvalidVoiceRecording as exc:
+        return jsonify(error=str(exc)), 400
+    except VoiceUnavailable as exc:
+        return jsonify(error=str(exc)), 503
+    if not text:
+        return jsonify(error="Речь не распознана. Попробуйте ещё раз или опишите ситуацию текстом."), 422
+
+    response = jsonify(text=text[:DESCRIPTION_LIMIT])
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def get_user_login_from_current_user ():
@@ -1395,36 +1457,81 @@ def api_search_articles():
 
 
 @main.route("/documents", methods=["GET", "POST"])
-def documents():
+@main.route("/documents/<template_slug>", methods=["GET", "POST"])
+def documents(template_slug="consumer-claim"):
     """Генерация юридического документа по данным формы"""
-    doc = CONSUMER_CLAIM
+    doc = DOCUMENT_FORMS.get(template_slug)
+    if doc is None:
+        abort(404)
     values = {f["key"]: "" for f in doc["fields"]}
-    values["penalty_requested"] = "no"
-    missing, preview, error = [], None, None
+    model = current_app.config.get("DOCUMENT_OLLAMA_MODEL")
+    if "penalty_requested" in values and not model:
+        values["penalty_requested"] = "no"
+    missing, invalid = [], {}
+    preview = error = notice = None
+    description = ""
 
     if request.method == "POST":
-        for f in doc["fields"]:
-            values[f["key"]] = request.form.get(f["key"], "").strip()
         action = request.form.get("action", "preview")
+        for f in doc["fields"]:
+            key = f["key"]
+            values[key], problem = field_value(f, request.form.get(key, values[key]))
+            if problem:
+                invalid[key] = problem
 
-        try:
-            missing = check_document(doc["idtf"], values)
-            if not missing:
-                preview = generate_document(doc["idtf"], values)
-                if not preview:
-                    error = "Не удалось сформировать документ."
-        except Exception as exc:
-            print(f"[documents] {exc}")
-            error = "Ошибка при обращении к системе. Попробуйте позже."
+        if action == "extract":
+            description = request.form.get("description", "").strip()
+            if not model:
+                error = "Извлечение из описания отключено. Заполните форму вручную."
+            elif not description or len(description) > DESCRIPTION_LIMIT:
+                error = f"Введите описание длиной от 1 до {DESCRIPTION_LIMIT} символов."
+            else:
+                cleaned = " ".join("".join(c if c.isprintable() else " " for c in description).split())
+                try:
+                    suggestions = extract_fields(doc, cleaned, model)
+                except ExtractionError:
+                    error = "Локальная модель недоступна. Заполните форму вручную."
+                else:
+                    filled = [key for key in suggestions if not values[key]]
+                    for key in filled:
+                        values[key] = suggestions[key]
+                    notice = ("Проверьте заполненные поля и нажмите «Сформировать»."
+                              if filled else "Новые данные не найдены. Заполните форму вручную.")
+        elif action in ("preview", "download"):
+            if "date_order" in doc:
+                start, end, message = doc["date_order"]
+                if values[start] and values[end] and start not in invalid and end not in invalid:
+                    if values[end] < values[start]:
+                        invalid[end] = message
+        else:
+            error = "Выберите действие в форме."
 
-        if action == "download" and preview:
-            return send_file(
-                build_docx(preview),
-                as_attachment=True,
-                download_name=doc["filename"],
-                mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            )
+        if action in ("preview", "download") and not invalid:
+            try:
+                missing = check_document(doc["idtf"], values)
+                if not missing:
+                    preview = generate_document(doc["idtf"], values_for_document(doc, values))
+                    if not preview:
+                        error = "Не удалось сформировать документ по этому шаблону."
+                if action == "download" and preview:
+                    response = send_file(
+                        build_docx(
+                            preview, has_addressee=doc.get("has_addressee", True),
+                            section_headings=doc.get("section_headings", ()),
+                        ),
+                        as_attachment=True, download_name=doc["filename"],
+                        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    )
+                    response.headers["Cache-Control"] = "no-store"
+                    return response
+            except Exception as exc:
+                current_app.logger.warning("Ошибка генератора документов: %s", type(exc).__name__)
+                error = "Ошибка при обращении к системе. Попробуйте позже."
 
-    return render_template(
-        "documents.html", doc=doc, values=values, missing=missing, preview=preview, error=error
-    )
+    response = make_response(render_template(
+        "documents.html", doc=doc, values=values, missing=missing, invalid=invalid,
+        preview=preview, error=error, notice=notice, model_enabled=bool(model),
+        description=description, description_limit=DESCRIPTION_LIMIT, field_limit=FIELD_LIMIT,
+    ))
+    response.headers["Cache-Control"] = "no-store"
+    return response

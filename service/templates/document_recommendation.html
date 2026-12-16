@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Договоры — Юридический ассистент</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/document.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/document-recommendation.css') }}">
+    <script defer src="{{ url_for('static', filename='scripts/document-chat.js') }}"></script>
+    {% if voice_enabled %}
+    <script defer src="{{ url_for('static', filename='scripts/document-voice.js') }}"></script>
+    {% endif %}
+</head>
+<body>
+    <div class="container contracts">
+        {% include 'document_nav.html' %}
+        <main class="contracts-main">
+            <div class="contracts-heading">
+                <h1>Договоры</h1>
+                <a class="contracts-catalog-link" href="{{ url_for('main.document_catalog') }}">Выбрать самостоятельно <span aria-hidden="true">→</span></a>
+            </div>
+            <section class="contracts-chat" aria-labelledby="contracts-chat-title">
+                <div class="chat-header">
+                    <h2 id="contracts-chat-title">Чат по подбору документа</h2>
+                    <button class="chat-reset" type="button" hidden>Новый чат</button>
+                </div>
+                <div class="chat-history" role="log" aria-label="Сообщения чата" tabindex="0">
+                    <div class="chat-message chat-assistant chat-welcome">
+                        <p>Что у вас случилось? Напишите или расскажите голосом, и я предложу подходящий документ.</p>
+                        <div class="chat-replies">
+                            <button type="button" data-reply="Обувь не подошла по размеру, хочу вернуть">Вернуть покупку</button>
+                            <button type="button" data-reply="Переезжаю в съёмную квартиру, хочу зафиксировать состояние и ключи">Принять квартиру</button>
+                            <button type="button" data-reply="Хочу продать велосипед знакомому">Продать вещь</button>
+                            <button type="button" data-reply="Мне плохо отремонтировали телефон">Пожаловаться на ремонт</button>
+                        </div>
+                    </div>
+                    {% if result %}
+                    <div class="chat-message chat-user">{{ description }}</div>
+                    <div class="chat-message chat-assistant" id="recommendation">{% include 'document_answer.html' %}</div>
+                    {% endif %}
+                </div>
+                <form method="post" action="{{ url_for('main.templates') }}" class="recommendation-form"
+                      data-transcription-url="{{ url_for('main.document_transcription') }}"
+                      data-worklet-url="{{ url_for('static', filename='scripts/document-voice-recorder.js') }}"
+                      data-voice-rate="{{ voice_rate }}" data-voice-seconds="{{ voice_seconds }}">
+                    <input type="hidden" name="topic" value="{{ result.topic if result else '' }}">
+                    <label class="chat-label" for="situation">Сообщение</label>
+                    <textarea id="situation" name="description" rows="2" maxlength="{{ description_limit }}"
+                              required placeholder="Опишите ситуацию">{{ description if error else '' }}</textarea>
+                    {% if voice_enabled %}
+                    <div class="voice-recording" hidden>
+                        <time class="voice-time">00:00</time>
+                        <canvas class="voice-wave" width="520" height="40" aria-hidden="true"></canvas>
+                        <button class="voice-cancel" type="button">Отменить</button>
+                    </div>
+                    {% endif %}
+                    <div class="chat-controls">
+                        {% if voice_enabled %}
+                        <button class="recommendation-voice" type="button"
+                                aria-label="Записать голос" title="Записать голос" hidden>
+                            <span class="voice-icon" aria-hidden="true"><i></i></span>
+                        </button>
+                        {% endif %}
+                        <button class="chat-send" type="submit">Отправить</button>
+                    </div>
+                    <p class="voice-status" role="status">{% if not voice_enabled %}Голосовой ввод сейчас недоступен.{% endif %}</p>
+                    <p class="chat-progress" role="status"></p>
+                    <p class="chat-error" role="alert">{{ error or '' }}</p>
+                </form>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

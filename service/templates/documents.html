@@ -12,7 +12,7 @@
         .doc-missing span { color: #c0392b; font-weight: 600; }
         .doc-missing input, .doc-missing select, .doc-missing textarea { border: 1px solid #c0392b; }
         .doc-error { color: #c0392b; margin: 8px 0; }
-        .doc-actions { display: flex; gap: 12px; }
+        .doc-actions { display: flex; flex-wrap: wrap; gap: 12px; }
         .doc-preview { white-space: pre-wrap; background: #f6f6f6; padding: 16px; border-radius: 8px; max-width: 720px; }
     </style>
 </head>
@@ -26,7 +26,7 @@
                 <a href="{{ url_for('main.requests') }}"><button class="nav-button">Запросы</button></a>
                 <a href="{{ url_for('main.directory') }}"><button class="nav-button">Справочник</button></a>
                 <a href="{{ url_for('main.show_calendar') }}"><button class="nav-button">Календарь</button></a>
-                <a href="{{ url_for('main.templates') }}"><button class="nav-button">Шаблоны</button></a>
+                <a href="{{ url_for('main.templates') }}"><button class="nav-button">Договоры</button></a>
                 <a href="{{ url_for('main.forum') }}"><button class="nav-button">Форум</button></a>
                 <a href="{{ url_for('main.news') }}"><button class="nav-button">Новости</button></a>
             </nav>
@@ -40,31 +40,50 @@
         </header>
 
         <main>
-            <a href="{{ url_for('main.templates') }}" class="back-link">← Назад к шаблонам</a>
+            <a href="{{ url_for('main.document_catalog') }}" class="back-link">← К каталогу документов</a>
             <h1>{{ doc.title }}</h1>
+            {% if doc.help %}<p>{{ doc.help }}</p>{% endif %}
+            {% if doc.source %}<p><a href="{{ doc.source[1] }}">{{ doc.source[0] }}</a></p>{% endif %}
 
             {% if missing %}
             <p class="doc-error">Не заполнены обязательные поля. Они подсвечены красным.</p>
             {% endif %}
             {% if error %}
-            <p class="doc-error">{{ error }}</p>
+            <p class="doc-error" role="alert">{{ error }}</p>
+            {% endif %}
+            {% if notice %}
+            <p role="status">{{ notice }}</p>
             {% endif %}
 
             <form method="post" class="doc-form">
+                {% if model_enabled %}
+                <label class="doc-field">
+                    <span>Описание ситуации</span>
+                    <textarea name="description" rows="4" maxlength="{{ description_limit }}">{{ description }}</textarea>
+                </label>
+                <div class="doc-actions">
+                    <button type="submit" name="action" value="extract" class="btn-download">Заполнить из описания</button>
+                </div>
+                {% endif %}
                 {% for f in doc.fields %}
-                <label class="doc-field {% if f.key in missing %}doc-missing{% endif %}">
+                {% set problem = f.key in missing or f.key in invalid %}
+                <label class="doc-field {% if problem %}doc-missing{% endif %}">
                     <span>{{ f.label }}{% if f.required %} *{% endif %}</span>
+                    {% if f.help %}<small>{{ f.help }}</small>{% endif %}
                     {% if f.type == 'select' %}
-                    <select name="{{ f.key }}">
+                    <select name="{{ f.key }}" {% if problem %}aria-invalid="true"{% endif %}>
+                        {% if f.required %}<option value="">Выберите вариант</option>{% endif %}
+                        {% if f.key == 'penalty_requested' and model_enabled %}<option value="">Не указано</option>{% endif %}
                         {% for value, caption in f.options %}
                         <option value="{{ value }}" {% if values[f.key] == value %}selected{% endif %}>{{ caption }}</option>
                         {% endfor %}
                     </select>
                     {% elif f.type == 'textarea' %}
-                    <textarea name="{{ f.key }}" rows="3">{{ values[f.key] }}</textarea>
+                    <textarea name="{{ f.key }}" rows="3" maxlength="{{ f.limit | default(field_limit) }}" {% if problem %}aria-invalid="true"{% endif %}>{{ values[f.key] }}</textarea>
                     {% else %}
-                    <input type="{{ f.type }}" name="{{ f.key }}" value="{{ values[f.key] }}">
+                    <input type="{{ f.type }}" name="{{ f.key }}" value="{{ values[f.key] }}" maxlength="{{ field_limit }}" {% if problem %}aria-invalid="true"{% endif %}>
                     {% endif %}
+                    {% if f.key in invalid %}<small class="doc-error">{{ invalid[f.key] }}</small>{% endif %}
                 </label>
                 {% endfor %}
 

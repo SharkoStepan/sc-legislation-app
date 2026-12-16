@@ -1,0 +1,529 @@
+.contracts {
+    --ink: #1e2544;
+    --muted: #4a5872;
+    --accent: #474a9d;
+    --accent-dark: #343677;
+    --line: #dce1ed;
+    max-width: none;
+    color: var(--ink);
+}
+
+.contracts .contracts-nav {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 0;
+    height: auto;
+    min-height: 80px;
+    align-items: center;
+    padding: 0 clamp(20px, 3.2vw, 64px);
+    background: #e9e9fd;
+}
+
+.contracts-brand img {
+    display: block;
+    width: 110px;
+    height: 72px;
+    object-fit: contain;
+}
+
+.contracts .contracts-nav nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(5px, 1vw, 20px);
+    padding: 0;
+}
+
+.contracts-nav a {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.contracts-nav nav a,
+.contracts-account {
+    padding: 12px clamp(8px, 1.15vw, 22px);
+    border-radius: 10px;
+    font-size: clamp(1rem, 1.12vw, 1.18rem);
+}
+
+.contracts-nav nav a[aria-current],
+.contracts-nav nav a:hover,
+.contracts-account:hover {
+    background: #fff;
+    color: var(--accent-dark);
+}
+
+.contracts .contracts-main {
+    width: min(calc(100% - clamp(32px, 5vw, 136px)), 1480px);
+    max-width: none;
+    margin: 0 auto;
+    padding: 32px 0 42px;
+}
+
+.contracts-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.contracts .contracts-heading h1 {
+    margin: 0;
+    font-size: clamp(2.15rem, 3.25vw, 3.35rem);
+    letter-spacing: -.035em;
+    text-align: left;
+}
+
+.contracts-catalog-link,
+.chat-document-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
+    padding: 11px 16px;
+    border-radius: 8px;
+    background: #fff;
+    border: 1px solid #bec6e2;
+    color: var(--accent-dark);
+    text-decoration: none;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+.contracts-catalog-link:hover,
+.chat-document-link:hover,
+.chat-replies button:hover,
+.recommendation-voice:hover {
+    background: #ebedf9;
+}
+
+.contracts-chat {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 430px;
+    height: clamp(420px, calc(100dvh - 218px), 820px);
+    font-size: clamp(1rem, 1.16vw, 1.18rem);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 12px 30px #2832620a;
+    overflow: hidden;
+}
+
+.chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 64px;
+    padding: 14px clamp(14px, 3vw, 26px);
+    border-bottom: 1px solid var(--line);
+}
+
+.chat-header h2 {
+    margin: 0;
+    font-size: clamp(1.15rem, 1.55vw, 1.6rem);
+    text-align: left;
+}
+
+.chat-reset,
+.chat-replies button,
+.recommendation-voice,
+.chat-send {
+    padding: 9px 13px;
+    border: 1px solid #c5cde4;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--accent-dark);
+    font: inherit;
+    cursor: pointer;
+}
+
+.chat-reset {
+    font-size: .88rem;
+    white-space: nowrap;
+}
+
+.chat-history {
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: clamp(14px, 3vw, 26px);
+    background: #f7f8fc;
+}
+
+.chat-message {
+    flex: none;
+    max-width: min(85%, 830px);
+    padding: 14px 17px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    line-height: 1.48;
+}
+
+.chat-assistant {
+    align-self: flex-start;
+    border: 1px solid var(--line);
+    border-top-left-radius: 3px;
+    background: #fff;
+}
+
+.chat-user {
+    align-self: flex-end;
+    border-top-right-radius: 3px;
+    background: #e9ebfb;
+    white-space: pre-wrap;
+}
+
+.chat-edit-voice {
+    display: block;
+    margin-top: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--accent-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font: inherit;
+    font-size: .85em;
+    cursor: pointer;
+}
+
+.chat-replies {
+    display: none;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.is-interactive .chat-replies {
+    display: flex;
+}
+
+.chat-replies button {
+    padding: 6px 10px;
+    font-size: .9em;
+}
+
+.contracts .recommendation-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 14px clamp(14px, 3vw, 26px);
+    border-top: 1px solid var(--line);
+    background: #fff;
+}
+
+.chat-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.contracts .recommendation-form textarea {
+    width: 100%;
+    min-height: 56px;
+    max-height: 132px;
+    padding: 9px 11px;
+    resize: vertical;
+    border: 1px solid #aeb8d4;
+    border-radius: 8px;
+    color: var(--ink);
+    background: #fff;
+    font: inherit;
+}
+
+.chat-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.chat-controls .recommendation-voice {
+    width: 50px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.recommendation-voice:not([hidden]) {
+    display: grid;
+    place-items: center;
+}
+
+.voice-icon {
+    position: relative;
+    width: 24px;
+    height: 24px;
+}
+
+.voice-icon::before,
+.voice-icon::after,
+.voice-icon i {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.voice-icon::before {
+    content: "";
+    top: 0;
+    width: 9px;
+    height: 15px;
+    border: 2px solid currentColor;
+    border-radius: 7px;
+}
+
+.voice-icon::after {
+    content: "";
+    top: 10px;
+    width: 19px;
+    height: 10px;
+    border: 2px solid currentColor;
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+}
+
+.voice-icon i {
+    bottom: 0;
+    width: 2px;
+    height: 5px;
+    background: currentColor;
+}
+
+.chat-controls .recommendation-voice.is-recording {
+    border-color: #b84256;
+    background: #b84256;
+    color: #fff;
+}
+
+.is-recording .voice-icon::before,
+.is-recording .voice-icon i {
+    display: none;
+}
+
+.is-recording .voice-icon::after {
+    top: 5px;
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 3px;
+    background: currentColor;
+}
+
+.voice-recording:not([hidden]) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 56px;
+    padding: 8px 12px;
+    border: 1px solid #e6b9c3;
+    border-radius: 8px;
+    background: #fff6f7;
+    color: #932a3c;
+}
+
+.voice-time {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+}
+
+.voice-time::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #b84256;
+}
+
+.voice-wave {
+    display: block;
+    width: 100%;
+    height: 35px;
+}
+
+.voice-cancel {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.chat-send {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+    font-weight: 650;
+}
+
+.chat-send:hover {
+    background: var(--accent-dark);
+}
+
+.contracts button:disabled {
+    opacity: .57;
+    cursor: default;
+}
+
+.contracts :is(a, button, textarea, .chat-history):focus-visible {
+    outline: 2px solid #5b61b3;
+    outline-offset: 3px;
+}
+
+.voice-status,
+.chat-progress,
+.chat-error {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+.chat-error {
+    color: #922626;
+}
+
+.voice-status:empty,
+.chat-progress:empty,
+.chat-error:empty {
+    display: none;
+}
+
+.recommendation-card h3,
+.contracts-template h3 {
+    margin: 0 0 6px;
+    font-size: 1.14em;
+}
+
+.recommendation-card + .recommendation-card {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    margin-top: 12px;
+}
+
+.chat-document-link,
+.recommendation-note {
+    margin-top: 10px;
+    font-size: .9rem;
+}
+
+.recommendation-note {
+    color: var(--muted);
+}
+
+.contracts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+}
+
+.catalog-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 28px;
+}
+
+.catalog-groups a {
+    padding: 8px 13px;
+    border-radius: 8px;
+    background: #e9e9fd;
+    color: var(--accent-dark);
+    text-decoration: none;
+}
+
+.catalog-section {
+    scroll-margin-top: 16px;
+    margin-top: 28px;
+}
+
+.catalog-section > h2 {
+    margin-bottom: 12px;
+    font-size: clamp(1.3rem, 1.7vw, 1.65rem);
+}
+
+.contracts-template {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    line-height: 1.45;
+}
+
+.contracts-template p {
+    flex: 1;
+    margin-bottom: 8px;
+    color: var(--muted);
+}
+
+@media (min-width: 1100px) {
+    .contracts-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .contracts .contracts-nav {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        row-gap: 6px;
+        padding: 4px 12px 8px;
+    }
+
+    .contracts-brand img {
+        width: 76px;
+        height: 49px;
+    }
+
+    .contracts .contracts-nav nav {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+
+    .contracts-nav nav a {
+        padding: 5px 6px;
+        font-size: .9rem;
+    }
+
+    .contracts .contracts-main {
+        width: calc(100% - 24px);
+        padding-top: 17px;
+    }
+
+    .contracts-heading {
+        margin-bottom: 12px;
+    }
+
+    .contracts-chat {
+        min-height: 370px;
+        height: clamp(370px, calc(100dvh - 266px), 610px);
+    }
+
+    .chat-message {
+        max-width: 100%;
+    }
+
+    .contracts .recommendation-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chat-controls {
+        justify-content: space-between;
+    }
+}

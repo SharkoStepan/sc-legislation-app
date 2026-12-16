@@ -1,0 +1,18 @@
+<header class="contracts-nav">
+    <a class="contracts-brand" href="{{ url_for('main.directory') }}" aria-label="Юридический ассистент">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="">
+    </a>
+    <nav aria-label="Разделы приложения">
+        <a href="{{ url_for('main.requests') }}">Запросы</a>
+        <a href="{{ url_for('main.directory') }}">Справочник</a>
+        <a href="{{ url_for('main.show_calendar') }}">Календарь</a>
+        <a href="{{ url_for('main.templates') }}" aria-current="true">Договоры</a>
+        <a href="{{ url_for('main.forum') }}">Форум</a>
+        <a href="{{ url_for('main.news') }}">Новости</a>
+    </nav>
+    {% if current_user.is_authenticated %}
+    <a class="contracts-account" href="{{ url_for('main.cabinet') }}">Личный кабинет</a>
+    {% else %}
+    <a class="contracts-account" href="{{ url_for('main.auth') }}">Войти</a>
+    {% endif %}
+</header>

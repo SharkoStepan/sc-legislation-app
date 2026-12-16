@@ -29,6 +29,7 @@ class Config:
     HOST_DEFAULT =config ['SERVER']['SC_SERVER_HOST_DEFAULT']
     PORT_DEFAULT =config ['SERVER']['SC_SERVER_PORT_DEFAULT']
     MAX_SESSION_SIZE =4093 
+    DOCUMENT_OLLAMA_MODEL = os.environ.get("DOCUMENT_OLLAMA_MODEL", "").strip()
 
 
 class TestingConfig (Config ):

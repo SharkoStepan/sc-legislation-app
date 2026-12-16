@@ -157,6 +157,12 @@ main h1 {
     transition: background-color 0.3s ease;
 }
 
+.template-card .btn-download {
+    display: block;
+    text-align: center;
+    text-decoration: none;
+}
+
 .btn-download:hover {
     background-color: #222349;
 }

@@ -1,0 +1,22 @@
+{% if result.documents %}
+    {% for document in result.documents %}
+    <article class="recommendation-card">
+        <h3>{{ document.title }}</h3>
+        <p>{{ document.reason }}</p>
+        {% if document.template %}
+        <a class="chat-document-link" href="{{ url_for('main.documents', template_slug=document.template) }}">Открыть шаблон <span aria-hidden="true">→</span></a>
+        {% else %}
+        <p class="recommendation-note">Справочная рекомендация. Готовой формы в каталоге пока нет.</p>
+        {% endif %}
+    </article>
+    {% endfor %}
+{% else %}
+<p>{{ result.clarification }}</p>
+{% endif %}
+{% if result.replies %}
+<div class="chat-replies">
+    {% for reply in result.replies %}
+    <button type="button" data-reply="{{ reply }}">{{ reply }}</button>
+    {% endfor %}
+</div>
+{% endif %}
