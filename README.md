@@ -137,3 +137,11 @@ TEST_OSTIS_URL=ws://127.0.0.1:18091 .venv/bin/python -m unittest -v tests.test_d
 
 Вторая команда проверяет генерацию и скачивание с подключением к sc-machine.
 Для проверки подбора с установленной MiniLM добавьте перед командой `TEST_DOCUMENT_INTENTS=1`.
+
+Для полного прогона, включая страницы приложения и локальную MiniLM, запустите
+sc-machine, установите модели по инструкции выше и выполните команды из корня проекта.
+
+```bash
+.venv/bin/python -m pip install "pytest>=8.1,<9"
+TEST_OSTIS_URL=ws://127.0.0.1:18091 TEST_DOCUMENT_INTENTS=1 .venv/bin/python -m pytest -q
+```
